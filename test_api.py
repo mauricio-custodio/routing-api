@@ -30,42 +30,42 @@ sample_data = {
     }
 }
 
-def test_health_endpoint():
+def test_health_endpoint(base_url='http://localhost:5000'):
     """Test the health check endpoint"""
     try:
-        response = requests.get('http://localhost:5000/health')
+        response = requests.get(f'{base_url}/health')
         print(f"Health check status: {response.status_code}")
         print(f"Response: {response.json()}")
         return response.status_code == 200
     except requests.exceptions.ConnectionError:
-        print("Could not connect to the API. Make sure it's running on localhost:5000")
+        print(f"Could not connect to the API at {base_url}. Make sure it's running.")
         return False
 
-def test_solve_endpoint():
+def test_solve_endpoint(base_url='http://localhost:5000'):
     """Test the solve endpoint"""
     try:
         response = requests.post(
-            'http://localhost:5000/solve',
+            f'{base_url}/solve',
             json=sample_data
         )
         print(f"Solve endpoint status: {response.status_code}")
         if response.status_code == 200:
             result = response.json()
             print("Success! Routing solution found.")
-            print(f"Routes: {result['result'].get('routes', [])}")
+            print(f"Routes: {result['result'].get('data', {}).get('paths', [])}")
         else:
             print(f"Error: {response.text}")
         return response.status_code == 200
     except requests.exceptions.ConnectionError:
-        print("Could not connect to the API. Make sure it's running on localhost:5000")
+        print(f"Could not connect to the API at {base_url}. Make sure it's running.")
         return False
 
-def test_solve_json_endpoint():
+def test_solve_json_endpoint(base_url='http://localhost:5000'):
     """Test the solve/json endpoint"""
     try:
         json_string = json.dumps(sample_data)
         response = requests.post(
-            'http://localhost:5000/solve/json',
+            f'{base_url}/solve/json',
             json={
                 "data": json_string,
                 "data_type": "json"
@@ -75,18 +75,46 @@ def test_solve_json_endpoint():
         if response.status_code == 200:
             result = response.json()
             print("Success! Routing solution found.")
-            print(f"Routes: {result['result'].get('routes', [])}")
+            print(f"Routes: {result['result'].get('data', {}).get('paths', [])}")
         else:
             print(f"Error: {response.text}")
         return response.status_code == 200
     except requests.exceptions.ConnectionError:
-        print("Could not connect to the API. Make sure it's running on localhost:5000")
+        print(f"Could not connect to the API at {base_url}. Make sure it's running.")
+        return False
+
+def test_deployed_api():
+    """Test the deployed Heroku API"""
+    base_url = 'https://routing-solver-574a799f9a19.herokuapp.com'
+    print(f"Testing deployed API at {base_url}")
+    print("=" * 50)
+    
+    health_ok = test_health_endpoint(base_url)
+    print()
+    
+    if health_ok:
+        solve_ok = test_solve_endpoint(base_url)
+        print()
+        
+        solve_json_ok = test_solve_json_endpoint(base_url)
+        print()
+        
+        if solve_ok and solve_json_ok:
+            print("✅ All deployed API tests passed!")
+            return True
+        else:
+            print("❌ Some deployed API tests failed!")
+            return False
+    else:
+        print("❌ Deployed API health check failed!")
         return False
 
 if __name__ == "__main__":
     print("Testing Flask Routing API...")
     print("=" * 40)
     
+    # Test local API
+    print("Testing LOCAL API:")
     health_ok = test_health_endpoint()
     print()
     
@@ -98,8 +126,13 @@ if __name__ == "__main__":
         print()
         
         if solve_ok and solve_json_ok:
-            print("✅ All tests passed!")
+            print("✅ All local tests passed!")
         else:
-            print("❌ Some tests failed!")
+            print("❌ Some local tests failed!")
     else:
-        print("❌ Health check failed!") 
+        print("❌ Local health check failed!")
+    
+    print("\n" + "=" * 40)
+    
+    # Test deployed API
+    test_deployed_api() 
